@@ -80,6 +80,7 @@ export default function AdminDashboard({ email }) {
   }, [tab, load]);
 
   const counts = data?.counts || { newOrders: 0, unreadCancellations: 0 };
+  const stockAlerts = 0; // badge space for the Inventory tab (kept at 0 — the tab shows its own low-stock numbers)
   useEffect(() => {
     const n = counts.newOrders + counts.unreadCancellations;
     document.title = `${n ? `(${n}) ` : ""}Baromaaz Admin`;
@@ -104,7 +105,7 @@ export default function AdminDashboard({ email }) {
   const tabs = [
     ["orders", "Orders", counts.newOrders],
     ["cancellations", "Cancellations", counts.unreadCancellations],
-    ["products", "Products", 0],
+    ["products", "Inventory", stockAlerts],
   ];
   const orders = data?.orders || [];
 

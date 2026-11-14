@@ -11,7 +11,7 @@ export async function GET(req) {
   if (denied) return denied;
   const db = supabaseAdmin();
   const [products, categories, drop] = await Promise.all([
-    db.from("products").select("id,slug,name,category,price,mrp,color,fabric,is_active,most_wanted,drop_id,created_at,product_images(url,position),product_variants(size,stock)").order("created_at", { ascending: false }),
+    db.from("products").select("id,slug,name,category,price,mrp,color,fabric,description,care,is_active,most_wanted,drop_id,created_at,product_images(url,position),product_variants(size,stock)").order("created_at", { ascending: false }),
     db.from("categories").select("slug,name").order("sort_order"),
     db.from("drops").select("id,name").eq("is_current", true).maybeSingle(),
   ]);
