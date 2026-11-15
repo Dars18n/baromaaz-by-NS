@@ -4,7 +4,7 @@ import { pageMeta } from "@/lib/seo";
 
 export const metadata = pageMeta({
   title: "About Baromaaz — Handcrafted Indian Ethnic Wear Brand",
-  description: "You were never meant to be one version of yourself. Discover Baromaaz: fashion that moves with your moods, moments and energy.",
+  description: "About Baromaaz, a Jaipur brand of handcrafted Indian ethnic wear: fashion that moves with your moods, moments and energy. Discover our story.",
   path: "/about",
 });
 
@@ -21,7 +21,7 @@ export default function AboutPage() {
       <section className="container-x grid items-center gap-10 pt-8 md:grid-cols-2 md:gap-16 md:pt-14">
         <div className="max-w-2xl">
           <p className="eyebrow">Our story</p>
-          <h1 className="h-display mt-3 text-5xl md:text-7xl">You were never meant to be one version of yourself.</h1>
+          <h1 className="h-display mt-3 text-5xl md:text-7xl"><span className="sr-only">About Baromaaz, handcrafted Indian ethnic wear. </span>You were never meant to be one version of yourself.</h1>
           <div className="mt-6 space-y-3 text-[16px] leading-8 text-ink-soft">
             {storyLines.map((line) => <p key={line}>{line}</p>)}
           </div>

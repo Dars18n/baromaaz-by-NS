@@ -23,6 +23,9 @@ import { GoogleAnalytics } from "@next/third-parties/google";
 
 export const revalidate = 60;
 
+// GA4 measurement ID (public by design). Set NEXT_PUBLIC_GA_ID in .env.local / Vercel to override this default.
+const GA_ID = process.env.NEXT_PUBLIC_GA_ID || "G-S6K2NLJ3H8";
+
 export const metadata = {
   metadataBase: new URL(SITE.url),
   title: { default: SITE.title, template: "%s | Baromaaz" },
@@ -87,10 +90,8 @@ export default async function RootLayout({ children }) {
         </StoreProvider>
         <HideOnAdmin><Analytics /></HideOnAdmin>
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(orgJsonLd) }} />
+        {GA_ID && <HideOnAdmin><GoogleAnalytics gaId={GA_ID} /></HideOnAdmin>}
       </body>
-      {process.env.NEXT_PUBLIC_GA_ID && (
-        <GoogleAnalytics gaId={process.env.NEXT_PUBLIC_GA_ID} />
-      )}
     </html>
   );
 }

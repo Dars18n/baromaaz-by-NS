@@ -2,7 +2,7 @@ import PolicyPage from "@/components/PolicyPage";
 import { pageMeta } from "@/lib/seo";
 
 const path = "/shipping-policy";
-export const metadata = pageMeta({ title: "Shipping Policy", description: "Orders are processed within 1–2 business days. High order volumes may delay shipments.", path });
+export const metadata = pageMeta({ title: "Shipping Policy", description: "Baromaaz shipping policy: orders are processed within 1–2 business days. High order volumes may delay shipments.", path });
 
 export default function Page() {
   return (

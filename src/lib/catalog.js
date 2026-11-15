@@ -154,21 +154,29 @@ export async function getLooks() {
   return looks.map((l) => ({ ...l, products: l.products.filter((s) => slugs.has(s)) })).filter((l) => l.products.length);
 }
 
-// Small version of each product for the browser (cart, wishlist) — keeps pages light.
-export async function getProductIndex() {
-  return (await getProducts()).map((p) => ({
+// Small version of a product for the browser. Anything a page hands to a client component is serialised into
+// the HTML, so only send what cards, cart and filters use — never the description, og image or all photos.
+export function slim(p) {
+  return {
     slug: p.slug,
     name: p.name,
     category: p.category,
     price: p.price,
     mrp: p.mrp,
     color: p.color,
+    fabric: p.fabric,
     added: p.added,
     drop: p.drop,
     images: p.images.slice(0, 2),
     sizes: p.sizes,
     stock: p.stock,
-  }));
+    inStock: p.inStock,
+  };
+}
+
+// Small version of each product for the browser (cart, wishlist).
+export async function getProductIndex() {
+  return (await getProducts()).map(slim);
 }
 
 // ─────────── "12 months, 12 drops" ───────────

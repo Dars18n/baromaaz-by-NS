@@ -2,7 +2,7 @@ import PolicyPage from "@/components/PolicyPage";
 import { pageMeta } from "@/lib/seo";
 
 const path = "/privacy-policy";
-export const metadata = pageMeta({ title: "Privacy Policy", description: "Your privacy is important to us. Learn how Baromaaz handles information collected through our website.", path });
+export const metadata = pageMeta({ title: "Privacy Policy", description: "Baromaaz privacy policy: your privacy is important to us. Learn how we handle information collected through our website.", path });
 
 export default function PrivacyPolicyPage() {
   return (

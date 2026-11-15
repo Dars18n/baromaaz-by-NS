@@ -5,8 +5,8 @@ import { pageMeta } from "@/lib/seo";
 import { SITE, formatAddress } from "@/lib/site";
 
 export const metadata = pageMeta({
-  title: "Contact Us — WhatsApp & Studio Address",
-  description: `Get in touch with Baromaaz on WhatsApp (${SITE.whatsapp}) or email (${SITE.email}), or visit our studio in ${SITE.address.city}.`,
+  title: "Contact Baromaaz — WhatsApp & Studio Address",
+  description: `Contact Baromaaz on WhatsApp (${SITE.whatsapp}) or email (${SITE.email}), or visit our studio in ${SITE.address.city}.`,
   path: "/contact",
 });
 
@@ -14,7 +14,7 @@ export default function ContactPage() {
   const a = SITE.address;
   return (
     <>
-      <PageHeader crumbs={[{ label: "Contact" }]} eyebrow="Client care" title="We'd love to hear from you" intro="Questions about sizing, an order, or styling a piece for an occasion? Message us — a real person replies, usually within a few hours." />
+      <PageHeader crumbs={[{ label: "Contact" }]} eyebrow="Client care" title="Contact Baromaaz — we'd love to hear from you" intro="Questions about sizing, an order, or styling a piece for an occasion? Message us — a real person replies, usually within a few hours." />
       <div className="container-x grid gap-12 lg:grid-cols-[1fr_1.2fr]">
         <div className="space-y-8">
           <div>

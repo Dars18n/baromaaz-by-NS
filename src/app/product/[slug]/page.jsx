@@ -7,7 +7,7 @@ import Reviews from "@/components/product/Reviews";
 import ProductCard from "@/components/ProductCard";
 import Price from "@/components/Price";
 import { StarIcon } from "@/components/Icons";
-import { getCategory, getProduct, getProducts, ratingFor, relatedProducts, reviewsFor } from "@/lib/catalog";
+import { getCategory, getProduct, getProducts, ratingFor, relatedProducts, reviewsFor, slim } from "@/lib/catalog";
 
 export const revalidate = 60;
 import { pageMeta } from "@/lib/seo";
@@ -127,7 +127,7 @@ export default async function ProductPage({ params }) {
           )}
           <div className="mt-4"><Price price={p.price} mrp={p.mrp} size="lg" /></div>
           <p className="mt-1 text-xs text-ink-muted">MRP inclusive of all taxes</p>
-          <div className="mt-8"><ProductActions product={p} /></div>
+          <div className="mt-8"><ProductActions product={slim(p)} /></div>
           <ul className="mt-6 grid grid-cols-3 gap-2 text-center text-[11px] uppercase tracking-[0.12em] text-ink-soft">
             <li className="bg-beige px-2 py-3">Handcrafted</li>
             <li className="bg-beige px-2 py-3">7-day exchange</li>
@@ -142,7 +142,7 @@ export default async function ProductPage({ params }) {
       <section aria-labelledby="related-heading" className="container-x pt-16 md:pt-24">
         <h2 id="related-heading" className="h-display text-4xl md:text-5xl">You may also like — more handcrafted ethnic wear</h2>
         <div className="mt-8 grid grid-cols-2 gap-x-3 gap-y-10 sm:gap-x-5 lg:grid-cols-4">
-          {related.map((r) => <ProductCard key={r.slug} product={r} />)}
+          {related.map((r) => <ProductCard key={r.slug} product={slim(r)} />)}
         </div>
       </section>
     </>
