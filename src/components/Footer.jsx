@@ -1,6 +1,7 @@
 import Link from "next/link";
 import Logo from "./Logo";
 import { SocialIcon } from "./Icons";
+import NewsletterForm from "./NewsletterForm";
 import { SITE, formatAddress } from "@/lib/site";
 
 const clientCare = [
@@ -47,6 +48,7 @@ export default function Footer({ categories = [] }) {
               </li>
             ))}
           </ul>
+          <NewsletterForm />
         </div>
         <Col title="Shop" links={[{ href: "/drop", label: "This Month's Drop" }, { href: "/new-in", label: "Shop all" }]} />
         <Col title="Client care" links={clientCare} />

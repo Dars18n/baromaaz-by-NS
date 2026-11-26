@@ -7,7 +7,7 @@ const SIZES = ["XS", "S", "M", "L", "XL", "XXL", "Free Size"];
 const DEFAULT_ON = { XS: 5, S: 5, M: 5, L: 5, XL: 5 };
 
 export default function ProductForm({ categories, currentDrop, onCancel, onDone }) {
-  const [f, setF] = useState({ name: "", category: categories[0]?.slug || "", price: "", mrp: "", color: "", fabric: "", description: "", care: "", mostWanted: false, inDrop: false, active: true });
+  const [f, setF] = useState({ name: "", category: categories[0]?.slug || "", price: "", mrp: "", color: "", fabric: "", description: "", care: "", mostWanted: false, inDrop: false, active: true, badge: "" });
   const [stock, setStock] = useState(DEFAULT_ON); // size -> units; a size not in here isn't sold
   const [photos, setPhotos] = useState([]); // [{ id, blob, ext, preview, source }]
   const [busy, setBusy] = useState("");
@@ -49,6 +49,7 @@ export default function ProductForm({ categories, currentDrop, onCancel, onDone 
       fd.append("mostWanted", f.mostWanted);
       fd.append("inDrop", f.inDrop);
       fd.append("active", f.active);
+      fd.append("badge", f.badge);
       fd.append("sizes", JSON.stringify(stock));
       photos.forEach((p, i) => fd.append("images", p.blob, `${i + 1}.${p.ext}`));
       const share = await makeShareImage(photos[0].source);
@@ -67,13 +68,8 @@ export default function ProductForm({ categories, currentDrop, onCancel, onDone 
   };
 
   return (
-    <form onSubmit={submit} className="border border-ink/15 bg-white/60 p-5 sm:p-7">
-      <div className="flex items-start justify-between gap-4">
-        <h2 className="font-serif text-3xl">Add a product</h2>
-        <button type="button" onClick={onCancel} className="text-xs uppercase tracking-[0.16em] underline underline-offset-4">Cancel</button>
-      </div>
-
-      <div className="mt-6 grid gap-5 sm:grid-cols-2">
+    <form onSubmit={submit}>
+      <div className="grid gap-5 sm:grid-cols-2">
         <div className="sm:col-span-2">
           <label htmlFor="pf-name" className="label">Product name *</label>
           <input id="pf-name" required maxLength={120} value={f.name} onChange={set("name")} className="input" placeholder="e.g. Zari Brocade Corset" />
@@ -153,6 +149,13 @@ export default function ProductForm({ categories, currentDrop, onCancel, onDone 
           <p className="mt-2 text-xs text-ink-muted">Photos are resized automatically, so large camera photos are fine.</p>
         </div>
 
+        <div>
+          <label htmlFor="pf-badge" className="label">Tag / badge</label>
+          <select id="pf-badge" value={f.badge} onChange={set("badge")} className="input">
+            <option value="">No tag</option><option value="new">New</option><option value="bestseller">Bestseller</option><option value="trending">Trending</option><option value="sale">Sale</option><option value="limited">Limited</option>
+          </select>
+        </div>
+
         <div className="flex flex-wrap gap-x-8 gap-y-2 sm:col-span-2">
           <label className="flex min-h-[44px] items-center gap-2 text-sm"><input type="checkbox" checked={f.active} onChange={set("active")} className="accent-[#1f1a17]" /> Show on the shop now</label>
           <label className="flex min-h-[44px] items-center gap-2 text-sm"><input type="checkbox" checked={f.mostWanted} onChange={set("mostWanted")} className="accent-[#1f1a17]" /> Most Wanted</label>
@@ -165,6 +168,7 @@ export default function ProductForm({ categories, currentDrop, onCancel, onDone 
       {error && <p role="alert" className="mt-5 border border-[#b3261e]/40 bg-[#b3261e]/5 px-4 py-3 text-sm text-[#b3261e]">{error}</p>}
       <div className="mt-6 flex flex-wrap items-center gap-4">
         <button type="submit" disabled={Boolean(busy)} className="btn-dark">{busy || "Save product"}</button>
+        <button type="button" onClick={onCancel} className="text-xs uppercase tracking-[0.16em] underline underline-offset-4">Cancel</button>
       </div>
     </form>
   );

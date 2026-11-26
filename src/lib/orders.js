@@ -3,6 +3,7 @@ import crypto from "node:crypto";
 import { supabaseAdmin } from "./supabase";
 import { formatPrice } from "./format";
 import { SITE } from "./site";
+import { autoPushShiprocket } from "./shiprocket";
 
 const PHONE = /^[6-9][0-9]{9}$/;
 const PIN = /^[1-9][0-9]{5}$/;
@@ -54,6 +55,8 @@ export async function savePendingOrder({ orderNumber, razorpayOrderId, customer,
       total: priced.total,
       payment_method: priced.method === "cod" ? "cod" : "online",
       cod_fee: priced.codFee || 0,
+      // only written when a coupon was used, so checkout keeps working until the 005 SQL has been run
+      ...(priced.discount ? { coupon_code: priced.coupon, discount: priced.discount } : {}),
       razorpay_order_id: razorpayOrderId || null,
     })
     .select("id")
@@ -71,7 +74,10 @@ export async function markPaid(razorpayOrderId, paymentId, source) {
   const db = supabaseAdmin();
   const { data: result, error } = await db.rpc("mark_order_paid", { p_razorpay_order_id: razorpayOrderId, p_payment_id: paymentId, p_source: source });
   if (error) throw new Error(`mark_order_paid: ${error.message}`);
-  if (result === "paid") await sendOrderAlert("razorpay_order_id", razorpayOrderId).catch((e) => console.error("[order alert]", e.message));
+  if (result === "paid") {
+    await sendOrderAlert("razorpay_order_id", razorpayOrderId).catch((e) => console.error("[order alert]", e.message));
+    autoPushShiprocket("razorpay_order_id", razorpayOrderId);
+  }
   return result;
 }
 
@@ -80,7 +86,10 @@ export async function placeCodOrder({ orderNumber, customer, priced }) {
   const id = await savePendingOrder({ orderNumber, razorpayOrderId: null, customer, priced });
   const { data: result, error } = await supabaseAdmin().rpc("confirm_cod_order", { p_order_id: id });
   if (error) throw new Error(`confirm_cod_order: ${error.message}`);
-  if (result === "confirmed") await sendOrderAlert("id", id).catch((e) => console.error("[order alert]", e.message));
+  if (result === "confirmed") {
+    await sendOrderAlert("id", id).catch((e) => console.error("[order alert]", e.message));
+    autoPushShiprocket("id", id);
+  }
   return result;
 }
 
@@ -106,7 +115,7 @@ async function sendOrderAlert(column, value) {
     <h3>Deliver to</h3>
     <p>${esc(o.customer_name)} · ${esc(o.customer_phone)}${o.customer_email ? ` · ${esc(o.customer_email)}` : ""}<br>
     ${esc(o.address)}${o.landmark ? `, near ${esc(o.landmark)}` : ""}<br>${esc(o.city)}, ${esc(o.state)} ${esc(o.pincode)}</p>
-    <p>Shipping charged: ${formatPrice(o.shipping)}</p>`;
+    <p>Shipping charged: ${formatPrice(o.shipping)}${o.discount ? ` · Coupon ${esc(o.coupon_code)}: −${formatPrice(o.discount)}` : ""}</p>`;
   const res = await fetch("https://api.resend.com/emails", {
     method: "POST",
     headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },

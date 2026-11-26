@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { guardAdmin } from "@/lib/admin-auth";
-import { ALL_SIZES, BUCKET, refreshShop, slugify, sniffImage } from "@/lib/admin-products";
+import { ALL_SIZES, BADGES, BUCKET, refreshShop, slugify, sniffImage } from "@/lib/admin-products";
 import { supabaseAdmin } from "@/lib/supabase";
 
 export const maxDuration = 30;
@@ -11,7 +11,7 @@ export async function GET(req) {
   if (denied) return denied;
   const db = supabaseAdmin();
   const [products, categories, drop] = await Promise.all([
-    db.from("products").select("id,slug,name,category,price,mrp,color,fabric,description,care,is_active,most_wanted,drop_id,created_at,product_images(url,position),product_variants(size,stock)").order("created_at", { ascending: false }),
+    db.from("products").select("id,slug,name,category,price,mrp,color,fabric,description,care,is_active,most_wanted,badge,drop_id,created_at,product_images(url,position),product_variants(size,stock)").order("created_at", { ascending: false }),
     db.from("categories").select("slug,name").order("sort_order"),
     db.from("drops").select("id,name").eq("is_current", true).maybeSingle(),
   ]);
@@ -19,6 +19,7 @@ export async function GET(req) {
   return NextResponse.json({
     products: products.data.map((p) => ({
       ...p,
+      images: (p.product_images || []).sort((a, b) => a.position - b.position).map((i) => i.url),
       image: (p.product_images || []).sort((a, b) => a.position - b.position)[0]?.url || null,
       variants: (p.product_variants || []).sort((a, b) => ALL_SIZES.indexOf(a.size) - ALL_SIZES.indexOf(b.size)),
       inCurrentDrop: Boolean(drop.data && p.drop_id === drop.data.id),
@@ -100,6 +101,7 @@ export async function POST(req) {
       description: text(form.get("description"), 2000) || null,
       care: text(form.get("care"), 600) || null,
       most_wanted: form.get("mostWanted") === "true",
+      ...(BADGES.includes(String(form.get("badge"))) ? { badge: String(form.get("badge")) } : {}),
       is_active: form.get("active") !== "false",
       drop_id: dropId,
     }).select("id").single();

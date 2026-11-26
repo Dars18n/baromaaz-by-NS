@@ -1,13 +1,13 @@
 import { NextResponse } from "next/server";
 import { guardAdmin } from "@/lib/admin-auth";
-import { ALL_SIZES, BUCKET, refreshShop, storagePathFromUrl } from "@/lib/admin-products";
+import { ALL_SIZES, BADGES, BUCKET, refreshShop, storagePathFromUrl } from "@/lib/admin-products";
 import { supabaseAdmin } from "@/lib/supabase";
 
 const text = (v, max) => String(v ?? "").replace(/\r/g, "").trim().slice(0, max);
 const units = (v) => Math.max(0, Math.min(9999, parseInt(v, 10) || 0));
 
 // Inventory edits for one product. Every field is optional:
-//  is_active, most_wanted, in_drop (booleans) · name, category, color, fabric, description, care · price, mrp
+//  is_active, most_wanted, in_drop (booleans) · badge (tag, "" clears it) · name, category, color, fabric, description, care · price, mrp
 //  stock:       [{ size, from, to }]  — "from" is the number the admin saw; if an order changed it meanwhile, nothing is overwritten
 //  addSizes:    [{ size, stock }]
 //  removeSizes: [size]
@@ -26,6 +26,10 @@ export async function PATCH(req, { params }) {
   // ── product fields ──
   const patch = {};
   for (const k of ["is_active", "most_wanted"]) if (typeof b[k] === "boolean") patch[k] = b[k];
+  if (b.badge !== undefined) {
+    if (b.badge !== null && b.badge !== "" && !BADGES.includes(b.badge)) return fail("Unknown tag.");
+    patch.badge = b.badge || null;
+  }
   if (typeof b.in_drop === "boolean") {
     if (b.in_drop) {
       const { data: drop } = await db.from("drops").select("id").eq("is_current", true).maybeSingle();

@@ -138,3 +138,22 @@ src/
 public/images/         WebP images (+ JPEG share images in og/)
 scripts/               generate-placeholders.mjs, optimize-images.mjs
 ```
+
+
+---
+
+## Admin dashboard (`/admin`)
+
+Sign in at `/admin`. Sections (sidebar): **Dashboard** (revenue, orders, abandoned carts, customers, 7‑day chart, status split, recent orders) · **Orders** (search/filter, change status, print invoice, Shiprocket, Razorpay sync & payment recovery) · **Products** (inventory table, tags/badges, Manage → stock, price, details, photos) · **Coupons** (create/edit, enable/disable, live tester) · **Inquiries** (Contact-page messages) · **Subscribers** (footer sign-ups, CSV export) · **Abandoned Carts** (follow up by WhatsApp/email) · **Customers**.
+
+### One-time setup after pulling these changes
+1. Supabase → SQL Editor → run **`supabase/005_admin_dashboard_v2.sql`** (adds coupons, inquiries, abandoned carts, product tags, Shiprocket + coupon fields). Safe to re-run; run it *before* deploying.
+2. *(Optional)* Shiprocket: add `SHIPROCKET_EMAIL`, `SHIPROCKET_PASSWORD` (and `SHIPROCKET_PICKUP_LOCATION`) in Vercel. Confirmed orders are then sent automatically; a red **Shiprocket Failed** tag in Orders can be clicked to retry.
+3. *(Optional)* Razorpay keys are already used by **Auto Sync Razorpay** / **Recover Payment by ID**.
+
+### Where the data comes from
+- Coupons: entered at checkout (“Coupon code” box); the server re-checks the code and recomputes the total.
+- Inquiries: `/contact` form → `/api/contact`. Subscribers: footer box → `/api/newsletter`.
+- Abandoned carts: the shopper's bag is saved a few seconds after it changes (and with phone/email once typed at checkout); marked *converted* automatically when they order.
+- Customers: worked out from orders (the mobile number identifies a customer).
+- Revenue counts only paid / confirmed orders (not awaiting‑payment, cancelled or refunded ones).

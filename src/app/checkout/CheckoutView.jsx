@@ -7,6 +7,7 @@ import { useStore } from "@/components/StoreProvider";
 import { formatPrice } from "@/lib/format";
 import { INDIAN_STATES } from "@/lib/states";
 import { SITE } from "@/lib/site";
+import { sessionId, trackCart } from "@/lib/cart-track";
 
 function loadRazorpay() {
   return new Promise((resolve) => {
@@ -22,6 +23,7 @@ function loadRazorpay() {
 const CONTACT = [
   { name: "name", label: "Full name", autoComplete: "name", required: true },
   { name: "phone", label: "Mobile number", type: "tel", autoComplete: "tel", required: true, pattern: "[6-9][0-9]{9}", inputMode: "numeric", maxLength: 10, hint: "10-digit number — we'll WhatsApp your order updates" },
+  { name: "email", label: "Email (optional)", type: "email", autoComplete: "email", full: true, hint: "For your order confirmation and offers" },
 ];
 const ADDRESS = [
   { name: "flat", label: "Flat / house no.", autoComplete: "address-line1", required: true, placeholder: "e.g. Flat 304, B-wing" },
@@ -93,7 +95,7 @@ function LocateButton({ onFound }) {
 
 export default function CheckoutView() {
   const { cartLines, subtotal, shipping, total: itemsTotal, profile, saveProfile, addOrder, clearCart, ready } = useStore();
-  const [form, setForm] = useState({ name: "", phone: "", flat: "", building: "", area: "", landmark: "", city: "", state: "", pincode: "" });
+  const [form, setForm] = useState({ name: "", phone: "", email: "", flat: "", building: "", area: "", landmark: "", city: "", state: "", pincode: "" });
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(null);
   const [placed, setPlaced] = useState(null);
@@ -101,7 +103,41 @@ export default function CheckoutView() {
   const [method, setMethod] = useState("online"); // "online" | "cod"
   const isCod = codOn && method === "cod";
   const codFee = isCod ? SITE.cod.fee : 0;
-  const total = itemsTotal + codFee;
+
+  // coupon: checked on the server here, and again when the order is placed
+  const [couponInput, setCouponInput] = useState("");
+  const [coupon, setCoupon] = useState(null); // { code, discount }
+  const [couponMsg, setCouponMsg] = useState({ ok: true, text: "" });
+  const [couponBusy, setCouponBusy] = useState(false);
+  const discount = coupon?.discount || 0;
+  const total = itemsTotal - discount + codFee;
+
+  const checkCode = async (code, { quiet = false } = {}) => {
+    if (!quiet) setCouponBusy(true);
+    try {
+      const res = await fetch("/api/coupons/validate", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ code, subtotal }) });
+      const d = await res.json().catch(() => ({}));
+      if (d.ok) { setCoupon({ code: d.code, discount: d.discount }); setCouponMsg({ ok: true, text: d.message }); if (!quiet) setCouponInput(""); }
+      else { setCoupon(null); setCouponMsg({ ok: false, text: d.message || "Could not apply this coupon." }); }
+    } catch {
+      setCoupon(null);
+      setCouponMsg({ ok: false, text: "Could not check the coupon. Please try again." });
+    }
+    if (!quiet) setCouponBusy(false);
+  };
+  const removeCoupon = () => { setCoupon(null); setCouponMsg({ ok: true, text: "" }); };
+  // bag changed after a coupon was applied → check it again
+  useEffect(() => { if (coupon) checkCode(coupon.code, { quiet: true }); }, [subtotal]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // remember this bag + contact details for the admin "Abandoned Carts" tab
+  useEffect(() => {
+    if (!ready || !cartLines.length) return;
+    const phoneOk = /^[6-9][0-9]{9}$/.test(form.phone || "");
+    const emailOk = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(form.email || "");
+    if (!phoneOk && !emailOk) return;
+    const t = setTimeout(() => trackCart(cartLines.map((l) => ({ slug: l.slug, size: l.size, qty: l.qty })), form), 1500);
+    return () => clearTimeout(t);
+  }, [ready, form.name, form.phone, form.email, cartLines.length]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
     if (!ready) return;
@@ -138,7 +174,7 @@ export default function CheckoutView() {
     setBusy(true);
     try {
       const items = cartLines.map((l) => ({ slug: l.slug, size: l.size, qty: l.qty }));
-      const res = await fetch(isCod ? "/api/orders/cod" : "/api/razorpay/order", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ items, customer: form }) });
+      const res = await fetch(isCod ? "/api/orders/cod" : "/api/razorpay/order", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ items, customer: form, coupon: coupon?.code || "", sessionId: sessionId() }) });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || "Could not start payment");
 
@@ -148,6 +184,8 @@ export default function CheckoutView() {
         items: cartLines.map((l) => ({ slug: l.slug, name: l.product.name, size: l.size, qty: l.qty, price: l.product.price, image: l.product.images[0] })),
         total: data.total,
         shipping: data.shipping,
+        discount: data.discount || 0,
+        coupon: data.coupon || null,
         codFee: data.codFee || 0,
         method: isCod ? "cod" : "online",
         address: { ...form, address: fullAddress(form) },
@@ -177,7 +215,7 @@ export default function CheckoutView() {
         notes: { address: `${fullAddress(form)}, ${form.city}, ${form.state} ${form.pincode}` },
         theme: { color: "#86432b" },
         handler: async (resp) => {
-          const v = await fetch("/api/razorpay/verify", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(resp) }).then((r) => r.json()).catch(() => ({}));
+          const v = await fetch("/api/razorpay/verify", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ...resp, sessionId: sessionId() }) }).then((r) => r.json()).catch(() => ({}));
           if (v.verified) finish({ ...baseOrder, id: v.orderNumber || baseOrder.id, paymentId: resp.razorpay_payment_id, status: "Confirmed" });
           else setError("We couldn't verify your payment. If money was debited, contact us with your payment ID: " + resp.razorpay_payment_id);
           setBusy(false);
@@ -268,8 +306,26 @@ export default function CheckoutView() {
                 </li>
               ))}
             </ul>
-            <dl className="mt-6 space-y-2 border-t border-ink/15 pt-4 text-[15px]">
+            <div className="mt-6 border-t border-ink/15 pt-4">
+              {coupon ? (
+                <div className="flex items-center justify-between gap-3 bg-ivory px-3 py-2.5 text-sm">
+                  <span><strong className="font-medium">{coupon.code}</strong> applied</span>
+                  <button type="button" onClick={removeCoupon} className="text-xs uppercase tracking-[0.12em] underline underline-offset-4">Remove</button>
+                </div>
+              ) : (
+                <div>
+                  <label htmlFor="co-coupon" className="label">Coupon code</label>
+                  <div className="flex gap-2">
+                    <input id="co-coupon" value={couponInput} onChange={(e) => setCouponInput(e.target.value.toUpperCase())} onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); if (couponInput.trim()) checkCode(couponInput); } }} maxLength={30} autoComplete="off" placeholder="Enter code" className="input min-w-0 flex-1 uppercase" />
+                    <button type="button" disabled={couponBusy || !couponInput.trim()} onClick={() => checkCode(couponInput)} className="btn-outline px-5">{couponBusy ? "…" : "Apply"}</button>
+                  </div>
+                </div>
+              )}
+              {couponMsg.text && <p role="status" className={`mt-2 text-xs leading-5 ${couponMsg.ok ? "text-ink-soft" : "text-terracotta-dark"}`}>{couponMsg.text}</p>}
+            </div>
+            <dl className="mt-4 space-y-2 border-t border-ink/15 pt-4 text-[15px]">
               <div className="flex justify-between"><dt>Subtotal</dt><dd>{formatPrice(subtotal)}</dd></div>
+              {discount > 0 && <div className="flex justify-between text-terracotta-dark"><dt>Coupon ({coupon.code})</dt><dd>−{formatPrice(discount)}</dd></div>}
               <div className="flex justify-between"><dt>Shipping</dt><dd>{shipping ? formatPrice(shipping) : "Free"}</dd></div>
               {isCod && <div className="flex justify-between"><dt>COD handling charge</dt><dd>{formatPrice(codFee)}</dd></div>}
               <div className="flex justify-between pt-2 text-lg font-medium"><dt>Total</dt><dd>{formatPrice(total)}</dd></div>

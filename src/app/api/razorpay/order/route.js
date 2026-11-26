@@ -13,7 +13,7 @@ export async function POST(req) {
   }
   let priced, customer;
   try {
-    priced = await priceCart(body.items);
+    priced = await priceCart(body.items, { couponCode: body.coupon });
     customer = validateCustomer(body.customer);
   } catch (e) {
     return NextResponse.json({ error: e.message }, { status: 400 });

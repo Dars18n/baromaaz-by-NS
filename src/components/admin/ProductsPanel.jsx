@@ -101,7 +101,7 @@ export default function ProductsPanel({ notify }) {
   );
 }
 
-function InventoryRow({ product: p, categories, catName, currentDrop, notify, reload }) {
+export function InventoryRow({ product: p, categories, catName, currentDrop, notify, reload }) {
   const saved = Object.fromEntries(p.variants.map((v) => [v.size, v.stock]));
   const [stock, setStock] = useState(saved);
   const [price, setPrice] = useState(String(p.price));
@@ -154,7 +154,7 @@ function InventoryRow({ product: p, categories, catName, currentDrop, notify, re
   const setSize = (s, n) => setStock((st) => ({ ...st, [s]: Math.max(0, Math.min(9999, n)) }));
 
   return (
-    <li className={`border bg-white/60 ${dirty ? "border-terracotta-dark" : "border-ink/10"}`}>
+    <div className={`border bg-white/60 ${dirty ? "border-terracotta-dark" : "border-ink/10"}`}>
       <div className="flex flex-wrap gap-4 p-4">
         <div className="w-16 shrink-0 self-start bg-beige">
           {p.image && /* eslint-disable-next-line @next/next/no-img-element */ <img src={p.image} alt="" loading="lazy" className="aspect-[4/5] w-full object-cover" />}
@@ -258,6 +258,6 @@ function InventoryRow({ product: p, categories, catName, currentDrop, notify, re
           </div>
         </form>
       )}
-    </li>
+    </div>
   );
 }

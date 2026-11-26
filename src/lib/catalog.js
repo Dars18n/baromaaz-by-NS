@@ -31,6 +31,7 @@ function fromDb(p, currentDropId) {
     added: (p.created_at || "").slice(0, 10),
     drop: Boolean(currentDropId && p.drop_id === currentDropId),
     mostWanted: Boolean(p.most_wanted),
+    badge: p.badge || null,
     images: images.length ? images : ["/images/placeholder.webp"],
     og: storageBase ? `${storageBase}/storage/v1/object/public/product-images/og/${p.slug}.jpg` : "/images/og/og-default.jpg",
     sizes: variants.map((v) => v.size),
@@ -70,12 +71,16 @@ const loadCatalog = unstable_cache(
         reviews: [],
       };
     }
+    const productQuery = (cols) =>
+      supabase.from("products").select(cols).eq("is_active", true).order("created_at", { ascending: false });
+    const PRODUCT_COLS = "id,slug,name,category,price,mrp,color,fabric,description,most_wanted,drop_id,created_at,product_images(url,position),product_variants(size,stock)";
+    // "badge" needs supabase/005_admin_dashboard_v2.sql — until it has been run, load without it instead of breaking the shop
+    const loadProducts = async () => {
+      const r = await productQuery(`${PRODUCT_COLS},badge`);
+      return r.error && /badge/i.test(r.error.message) ? productQuery(PRODUCT_COLS) : r;
+    };
     const [prodRes, catRes, dropRes, revRes] = await Promise.all([
-      supabase
-        .from("products")
-        .select("id,slug,name,category,price,mrp,color,fabric,description,most_wanted,drop_id,created_at,product_images(url,position),product_variants(size,stock)")
-        .eq("is_active", true)
-        .order("created_at", { ascending: false }),
+      loadProducts(),
       supabase.from("categories").select("slug,name,image_url,show_on_home,sort_order").order("sort_order"),
       supabase.from("drops").select("id").eq("is_current", true).maybeSingle(),
       supabase.from("reviews").select("id,product_id,name,city,rating,title,body,size,photos,created_at").eq("is_approved", true).order("created_at", { ascending: false }),
@@ -167,6 +172,7 @@ export function slim(p) {
     fabric: p.fabric,
     added: p.added,
     drop: p.drop,
+    badge: p.badge || null,
     images: p.images.slice(0, 2),
     sizes: p.sizes,
     stock: p.stock,

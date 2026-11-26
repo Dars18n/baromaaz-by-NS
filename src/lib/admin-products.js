@@ -3,6 +3,7 @@ import { revalidatePath, revalidateTag } from "next/cache";
 
 export const BUCKET = "product-images";
 export const ALL_SIZES = ["XS", "S", "M", "L", "XL", "XXL", "Free Size"];
+export const BADGES = ["new", "bestseller", "trending", "sale", "limited"];
 
 // Make the shop show catalogue changes straight away instead of waiting up to a minute.
 export function refreshShop() {

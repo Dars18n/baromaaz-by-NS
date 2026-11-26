@@ -6,6 +6,8 @@ import Price from "./Price";
 import { HeartIcon } from "./Icons";
 import { useStore } from "./StoreProvider";
 
+const BADGES = { new: "New", bestseller: "Bestseller", trending: "Trending", sale: "Sale", limited: "Limited" };
+
 export default function ProductCard({ product, priority = false, className = "" }) {
   const { toggleWishlist, isWishlisted, ready } = useStore();
   const saved = ready && isWishlisted(product.slug);
@@ -28,6 +30,9 @@ export default function ProductCard({ product, priority = false, className = "" 
             <span className="absolute left-2 top-2 bg-ivory/95 px-1.5 py-1 text-[10px] font-medium uppercase tracking-[0.12em] text-ink sm:left-2.5 sm:top-2.5 sm:px-2 sm:text-[10px] sm:tracking-[0.16em]">
               <span className="sm:hidden">Drop</span><span className="max-sm:hidden">Monthly Drop</span>
             </span>
+          )}
+          {product.badge && BADGES[product.badge] && (
+            <span className="absolute bottom-2 left-2 bg-ink/85 px-2 py-1 text-[10px] font-medium uppercase tracking-[0.14em] text-ivory sm:bottom-2.5 sm:left-2.5">{BADGES[product.badge]}</span>
           )}
         </div>
         <div className="pt-3">

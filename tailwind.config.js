@@ -9,6 +9,8 @@ module.exports = {
         sand: "#cdb593",
         terracotta: { DEFAULT: "#a4583c", dark: "#86432b", light: "#d79a7c" },
         ink: { DEFAULT: "#1f1a17", soft: "#4a3f38", muted: "#6b5e55" },
+        // admin dashboard palette
+        bz: { brown: "#b5774b", dark: "#9a6238", peach: "#fdeee2", line: "#eee8e1", mist: "#f8f5f1", canvas: "#fcfbf9", green: "#2f7d4f" },
       },
       fontFamily: {
         serif: ['"Cormorant Garamond"', "Georgia", "serif"],

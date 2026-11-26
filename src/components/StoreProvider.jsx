@@ -3,6 +3,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { SITE } from "@/lib/site";
 import { track } from "@/lib/analytics";
+import { trackCart } from "@/lib/cart-track";
 
 const StoreContext = createContext(null);
 const KEY = "baromaaz-store-v1";
@@ -38,6 +39,18 @@ export function StoreProvider({ children, products = [] }) {
       window.localStorage.setItem(KEY, JSON.stringify(state));
     } catch {}
   }, [state, ready]);
+
+  // Save the bag a few seconds after it last changed (powers the admin "Abandoned Carts" tab)
+  const hadItems = useRef(false);
+  useEffect(() => {
+    if (!ready) return;
+    if (!state.cart.length && !hadItems.current) return;
+    hadItems.current = state.cart.length > 0;
+    const t = setTimeout(() => {
+      trackCart(state.cart.map(({ slug, size, qty }) => ({ slug, size, qty })), { name: state.profile?.name, phone: state.profile?.phone });
+    }, 3000);
+    return () => clearTimeout(t);
+  }, [state.cart, ready]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const notify = useCallback((message) => {
     clearTimeout(toastTimer.current);
